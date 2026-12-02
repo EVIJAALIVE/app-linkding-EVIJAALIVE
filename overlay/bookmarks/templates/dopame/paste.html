@@ -1,0 +1,47 @@
+{% extends 'shared/layout.html' %}
+{% block head %}
+  {% with page_title="Bulk paste - Linkding" %}{{ block.super }}{% endwith %}
+{% endblock %}
+{% block content %}
+  <main aria-labelledby="main-heading">
+    <div class="section-header">
+      <h1 id="main-heading">Bulk paste</h1>
+    </div>
+    <p>一次贴入多条 URL，每行一条，并加上同一组标签。Paste one URL per line and optional shared tags.</p>
+    <form method="post" action="{% url 'linkding:dopame.paste' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label" for="paste-urls">URLs</label>
+        <textarea class="form-input" id="paste-urls" name="urls" rows="10" required>{{ raw }}</textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="paste-tags">Tags</label>
+        <input class="form-input" id="paste-tags" name="tags" value="{{ tags }}" placeholder="space separated, no hash">
+      </div>
+      <div class="form-group">
+        <label class="form-checkbox" for="paste-unread">
+          <input id="paste-unread" type="checkbox" name="unread" {% if mark_unread %}checked{% endif %}>
+          <i class="form-icon"></i>
+          Mark as unread
+        </label>
+      </div>
+      <button type="submit" class="btn btn-primary">Save bookmarks</button>
+    </form>
+    {% if created %}
+      <h2>Saved</h2>
+      <ul>
+        {% for bookmark in created %}
+          <li><a href="{{ bookmark.url }}">{{ bookmark.resolved_title }}</a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if errors %}
+      <h2>Skipped</h2>
+      <ul>
+        {% for error in errors %}
+          <li role="alert">{{ error }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </main>
+{% endblock %}

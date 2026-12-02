@@ -1,0 +1,29 @@
+{% extends 'shared/layout.html' %}
+{% block head %}
+  {% with page_title="Unread this week - Linkding" %}{{ block.super }}{% endwith %}
+{% endblock %}
+{% block content %}
+  <main aria-labelledby="main-heading">
+    <div class="section-header">
+      <h1 id="main-heading">Unread this week</h1>
+    </div>
+    <p>未归档、且在过去 7 天内加入、仍标记为未读的书签。Unread bookmarks added in the last 7 days.</p>
+    {% if marked %}
+      <p role="status">Marked {{ marked }} bookmarks as read.</p>
+    {% endif %}
+    {% if items %}
+      <p>{{ items|length }} unread</p>
+      <ul>
+        {% for bookmark in items %}
+          <li><a href="{{ bookmark.url }}">{{ bookmark.resolved_title }}</a></li>
+        {% endfor %}
+      </ul>
+      <form method="post" action="{% url 'linkding:dopame.digest' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">Mark this week as read</button>
+      </form>
+    {% else %}
+      <p>没有符合的未读书签。No unread bookmarks in this window.</p>
+    {% endif %}
+  </main>
+{% endblock %}

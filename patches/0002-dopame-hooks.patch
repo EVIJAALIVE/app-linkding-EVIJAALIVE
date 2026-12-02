@@ -1,0 +1,133 @@
+--- a/bookmarks/frontend/components/search-autocomplete.js	2026-12-02 12:35:54.384368391 +0000
++++ b/bookmarks/frontend/components/search-autocomplete.js	2026-12-02 12:44:05.952101895 +0000
+@@ -295,6 +295,7 @@
+             class="form-input"
+             name="${this.inputName}"
+             placeholder="${this.inputPlaceholder}"
++            aria-label="Search bookmarks by words or #tags"
+             autocomplete="off"
+             .value="${this.inputValue}"
+             @input=${this.handleInput}
+@@ -304,7 +305,7 @@
+           />
+         </div>
+ 
+-        <ul class="menu ${this.isOpen ? "open" : ""}">
++        <ul class="menu ${this.isOpen ? "open" : ""}" role="listbox" aria-label="Search suggestions">
+           ${this.renderSuggestions(this.suggestions.tags, "Tags")}
+           ${this.renderSuggestions(
+             this.suggestions.recentSearches,
+--- a/bookmarks/templates/bookmarks/bookmark_list.html	2026-12-02 12:35:54.388368361 +0000
++++ b/bookmarks/templates/bookmarks/bookmark_list.html	2026-12-02 12:44:05.952101895 +0000
+@@ -16,7 +16,7 @@
+             <div class="title">
+               {% if not bookmark_list.is_preview %}
+                 <label class="form-checkbox bulk-edit-checkbox">
+-                  <input type="checkbox" name="bookmark_id" value="{{ bookmark_item.id }}">
++                  <input type="checkbox" name="bookmark_id" value="{{ bookmark_item.id }}" aria-label="Select {{ bookmark_item.title|default:bookmark_item.url }}">
+                   <i class="form-icon"></i>
+                 </label>
+               {% endif %}
+@@ -90,12 +90,14 @@
+                       <button type="submit"
+                               name="unarchive"
+                               value="{{ bookmark_item.id }}"
+-                              class="btn btn-link btn-sm">Unarchive</button>
++                              class="btn btn-link btn-sm"
++                              aria-label="Unarchive {{ bookmark_item.title|default:bookmark_item.url }}">Unarchive</button>
+                     {% else %}
+                       <button type="submit"
+                               name="archive"
+                               value="{{ bookmark_item.id }}"
+-                              class="btn btn-link btn-sm">Archive</button>
++                              class="btn btn-link btn-sm"
++                              aria-label="Archive {{ bookmark_item.title|default:bookmark_item.url }}">Archive</button>
+                     {% endif %}
+                   {% endif %}
+                   {% if bookmark_list.show_remove_action %}
+--- a/bookmarks/templates/bookmarks/bookmark_page.html	2026-12-02 12:35:54.388368361 +0000
++++ b/bookmarks/templates/bookmarks/bookmark_page.html	2026-12-02 12:44:05.952101895 +0000
+@@ -10,7 +10,7 @@
+         <div class="header-controls">
+           {% bookmark_search bookmark_list.search mode=bookmark_list.search_mode %}
+           {% if bookmark_list.bulk_edit_enabled %}
+-            <button class="btn hide-sm ml-2 bulk-edit-active-toggle" title="Bulk edit">
++            <button class="btn hide-sm ml-2 bulk-edit-active-toggle" title="Bulk edit" aria-label="Bulk edit">
+               <svg width="20px" height="20px">
+                 <use href="{% static 'icons.svg' %}?v={{ app_version }}#bulk-edit"></use>
+               </svg>
+--- a/bookmarks/templates/shared/nav_menu.html	2026-12-02 12:35:54.388368361 +0000
++++ b/bookmarks/templates/shared/nav_menu.html	2026-12-02 12:44:05.952101895 +0000
+@@ -44,6 +44,23 @@
+       {% endif %}
+     </ul>
+   </ld-dropdown>
++  <ld-dropdown class="dropdown">
++    <button class="btn btn-link dropdown-toggle" tabindex="0">Tools</button>
++    <ul class="menu" role="list" tabindex="-1">
++      <li class="menu-item">
++        <a href="{% url 'linkding:dopame.paste' %}" class="menu-link">Bulk paste</a>
++      </li>
++      <li class="menu-item">
++        <a href="{% url 'linkding:dopame.digest' %}" class="menu-link">Unread this week</a>
++      </li>
++      <li class="menu-item">
++        <a href="{% url 'linkding:dopame.export' %}" class="menu-link">Export Markdown</a>
++      </li>
++      <li class="menu-item">
++        <a href="{% url 'linkding:dopame.health' %}" class="menu-link">Check links</a>
++      </li>
++    </ul>
++  </ld-dropdown>
+   <form class="d-inline"
+         action="{% url 'logout' %}"
+         method="post"
+@@ -92,6 +109,19 @@
+       </li>
+       <div class="divider"></div>
+       <li class="menu-item">
++        <a href="{% url 'linkding:dopame.paste' %}" class="menu-link">Bulk paste</a>
++      </li>
++      <li class="menu-item">
++        <a href="{% url 'linkding:dopame.digest' %}" class="menu-link">Unread this week</a>
++      </li>
++      <li class="menu-item">
++        <a href="{% url 'linkding:dopame.export' %}" class="menu-link">Export Markdown</a>
++      </li>
++      <li class="menu-item">
++        <a href="{% url 'linkding:dopame.health' %}" class="menu-link">Check links</a>
++      </li>
++      <div class="divider"></div>
++      <li class="menu-item">
+         <a href="{% url 'linkding:settings.general' %}" class="menu-link">Settings</a>
+       </li>
+       <li class="menu-item">
+--- a/bookmarks/urls.py	2026-12-02 12:35:54.392368331 +0000
++++ b/bookmarks/urls.py	2026-12-02 12:44:05.952101895 +0000
+@@ -17,6 +17,7 @@
+ from bookmarks.views.manifest import manifest as manifest_view
+ from bookmarks.views.opensearch import opensearch as opensearch_view
+ from bookmarks.views.root import root as root_view
++from bookmarks.dopame import views as dopame_views
+ 
+ urlpatterns = [
+     # Root view handling redirection based on user authentication
+@@ -107,6 +108,18 @@
+         "feeds/<str:feed_key>/shared", feeds.SharedBookmarksFeed(), name="feeds.shared"
+     ),
+     path("feeds/shared", feeds.PublicSharedBookmarksFeed(), name="feeds.public_shared"),
++    # Dopame OS: first-run setup, extra tools, and manager actions
++    path("dopame/setup", dopame_views.setup, name="dopame.setup"),
++    path("dopame/paste", dopame_views.paste, name="dopame.paste"),
++    path("dopame/digest", dopame_views.digest, name="dopame.digest"),
++    path("dopame/export", dopame_views.export_page, name="dopame.export"),
++    path("dopame/export.md", dopame_views.export_markdown, name="dopame.export_markdown"),
++    path("dopame/health", dopame_views.health, name="dopame.health"),
++    path("dopame/api/admin", dopame_views.api_admin, name="dopame.api_admin"),
++    path("dopame/api/login", dopame_views.api_login, name="dopame.api_login"),
++    path("dopame/api/bookmarks", dopame_views.api_bookmarks, name="dopame.api_bookmarks"),
++    path("dopame/api/search", dopame_views.api_search, name="dopame.api_search"),
++    path("dopame/api/archive", dopame_views.api_archive, name="dopame.api_archive"),
+     # Health check
+     path("health", health_view, name="health"),
+     # Manifest

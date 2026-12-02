@@ -1,0 +1,19 @@
+{% extends 'shared/layout.html' %}
+{% block head %}
+  {% with page_title="Export Markdown - Linkding" %}{{ block.super }}{% endwith %}
+{% endblock %}
+{% block content %}
+  <main aria-labelledby="main-heading">
+    <div class="section-header">
+      <h1 id="main-heading">Export Markdown</h1>
+    </div>
+    <p>把当前搜索条件下的未归档书签导出成 Markdown 列表。Upstream 只有 Netscape HTML 导出。</p>
+    <form method="get" action="{% url 'linkding:dopame.export_markdown' %}">
+      <div class="form-group">
+        <label class="form-label" for="export-q">Search</label>
+        <input class="form-input" id="export-q" name="q" value="{{ q }}" placeholder="words or #tag">
+      </div>
+      <button type="submit" class="btn btn-primary">Download Markdown</button>
+    </form>
+  </main>
+{% endblock %}

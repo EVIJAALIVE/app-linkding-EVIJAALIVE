@@ -1,0 +1,20 @@
+--- a/bookmarks/utils.py	2026-12-02 12:35:54.392368331 +0000
++++ b/bookmarks/utils.py	2026-12-02 12:46:42.174796226 +0000
+@@ -1,4 +1,5 @@
+ import datetime
++import os
+ import logging
+ import re
+ import unicodedata
+@@ -11,7 +12,10 @@
+ from django.utils import formats, timezone
+ 
+ try:
+-    with open("version.txt") as f:
++    # version.txt sits next to manage.py. Do not depend on the process cwd:
++    # Dopame starts the app with a data directory that is not the install tree.
++    _version_file = os.path.join(os.path.dirname(os.path.dirname(__file__)), "version.txt")
++    with open(_version_file) as f:
+         app_version = f.read().strip("\n")
+ except Exception as exc:
+     logging.exception(exc)

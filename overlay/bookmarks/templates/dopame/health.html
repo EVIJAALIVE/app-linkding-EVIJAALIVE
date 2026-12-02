@@ -1,0 +1,36 @@
+{% extends 'shared/layout.html' %}
+{% block head %}
+  {% with page_title="Check links - Linkding" %}{{ block.super }}{% endwith %}
+{% endblock %}
+{% block content %}
+  <main aria-labelledby="main-heading">
+    <div class="section-header">
+      <h1 id="main-heading">Check links</h1>
+    </div>
+    <p>请求最近 {{ limit }} 条未归档书签，显示 HTTP 状态。需要联网。Check the latest {{ limit }} active bookmarks. Needs a network.</p>
+    <form method="post" action="{% url 'linkding:dopame.health' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary">Check links</button>
+    </form>
+    {% if rows %}
+      <table>
+        <thead>
+          <tr>
+            <th>Bookmark</th>
+            <th>Status</th>
+            <th>Detail</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td><a href="{{ row.bookmark.url }}">{{ row.bookmark.resolved_title }}</a></td>
+              <td>{{ row.status }}</td>
+              <td>{{ row.detail }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </main>
+{% endblock %}
